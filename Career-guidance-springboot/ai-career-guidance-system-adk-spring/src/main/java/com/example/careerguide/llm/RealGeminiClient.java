@@ -2,9 +2,11 @@ package com.example.careerguide.llm;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -78,14 +80,14 @@ public class RealGeminiClient implements GeminiClient {
             String url = "https://generativelanguage.googleapis.com/v1beta/models/" +
                     model + ":generateContent?key=" + apiKey;
 
-            String body = mapper.createObjectNode()
-                    .putArray("contents")
+            ObjectNode requestBody = mapper.createObjectNode();
+            requestBody.putArray("contents")
                     .addObject()
                     .putArray("parts")
                     .addObject()
-                    .put("text", prompt)
-                    //.parent().parent().parent()
-                    .toString();
+                    .put("text", prompt);
+
+            String body = requestBody.toString();
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
@@ -97,7 +99,7 @@ public class RealGeminiClient implements GeminiClient {
 
             if (response.statusCode() != 200) {
                 log.warn("Gemini API status {} body: {}", response.statusCode(), response.body());
-                return "{}";
+                throw new IllegalStateException("Gemini API returned HTTP " + response.statusCode());
             }
 
             JsonNode root = mapper.readTree(response.body());
@@ -106,15 +108,21 @@ public class RealGeminiClient implements GeminiClient {
                 JsonNode content = candidates.get(0).path("content");
                 JsonNode parts = content.path("parts");
                 if (parts.isArray() && parts.size() > 0) {
-                    return parts.get(0).path("text").asText();
+                    JsonNode text = parts.get(0).path("text");
+                    if (text.isTextual() && !text.asText().isBlank()) {
+                        return text.asText();
+                    }
                 }
             }
 
-            log.warn("Unexpected Gemini response structure: {}", response.body());
-            return "{}";
-        } catch (Exception e) {
-            log.error("Error calling Gemini API: {}", e.getMessage(), e);
-            return "{}";
+            log.error("Unexpected Gemini response structure: {}", response.body());
+            throw new IllegalStateException("Gemini API returned an unexpected response structure");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Gemini API request was interrupted", e);
+        } catch (IOException e) {
+            log.error("Failed to send or parse Gemini API response", e);
+            throw new IllegalStateException("Gemini API request failed", e);
         }
     }
 }

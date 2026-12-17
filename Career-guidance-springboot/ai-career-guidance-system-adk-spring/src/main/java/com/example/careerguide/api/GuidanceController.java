@@ -10,9 +10,11 @@ import com.example.careerguide.model.GuidanceResult;
 import com.example.careerguide.tools.CourseCatalogTool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.file.Paths;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -21,17 +23,18 @@ public class GuidanceController {
     private static final Logger log = LoggerFactory.getLogger(GuidanceController.class);
 
     private final OrchestratorAgent orchestrator;
+    private final String provider;
 
-    public GuidanceController() {
-        //String apiKey = System.getenv("GEMINI_API_KEY");
-        
+    public GuidanceController(@Value("${gemini.api.key:}") String apiKey) {
         GeminiClient geminiClient;
         if (apiKey != null && !apiKey.isBlank()) {
             log.info("Using RealGeminiClient (Gemini HTTP API)");
             geminiClient = new RealGeminiClient(apiKey, "gemini-2.5-flash");
+            provider = "gemini";
         } else {
             log.warn("GEMINI_API_KEY not set; using MockGeminiClient");
             geminiClient = new MockGeminiClient();
+            provider = "mock";
         }
 
         CourseCatalogTool courseCatalogTool = new CourseCatalogTool();
@@ -43,6 +46,15 @@ public class GuidanceController {
                 courseCatalogTool,
                 sessionStore,
                 memoryBank
+        );
+    }
+
+    @GetMapping("/status")
+    public Map<String, Object> status() {
+        return Map.of(
+                "status", "ok",
+                "provider", provider,
+                "apiConnected", "gemini".equals(provider)
         );
     }
 
