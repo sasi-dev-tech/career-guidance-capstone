@@ -1,0 +1,9 @@
+**/target/
+*.pdf
+
+.env
+.env.*
+!.env.example
+
+.idea/
+*.iml

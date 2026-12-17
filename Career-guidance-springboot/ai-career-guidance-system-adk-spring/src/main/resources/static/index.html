@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Career Guidance</title>
+    <style>
+        :root { color-scheme: light; font-family: Arial, sans-serif; }
+        body { margin: 0; background: #f3f6fb; color: #1f2937; }
+        main { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+        .card { background: white; border-radius: 14px; padding: 24px; box-shadow: 0 8px 24px #dce3ee; }
+        h1 { margin-top: 0; color: #243a73; }
+        #provider-status { margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; background: #fff7d6; color: #735c00; }
+        #provider-status.live { background: #e4f7ea; color: #1f6b35; }
+        label { display: block; margin-top: 16px; font-weight: bold; }
+        input, textarea { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 12px; border: 1px solid #bcc5d3; border-radius: 8px; font: inherit; }
+        textarea { min-height: 100px; resize: vertical; }
+        button { margin-top: 18px; border: 0; border-radius: 8px; background: #3159b7; color: white; padding: 12px 18px; font-size: 16px; cursor: pointer; }
+        button:disabled { opacity: 0.65; cursor: wait; }
+        #status { margin-top: 14px; min-height: 20px; }
+        #results { display: grid; gap: 16px; margin-top: 24px; }
+        .section { background: white; border-radius: 12px; padding: 18px; box-shadow: 0 4px 14px #dde5f0; }
+        .section h2 { margin-top: 0; color: #3159b7; }
+        .item { border-left: 4px solid #87a7ec; padding: 10px 12px; margin: 10px 0; background: #f8fafc; }
+        .item strong { display: block; margin-bottom: 4px; }
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tag { background: #edf3ff; border-radius: 999px; padding: 7px 10px; }
+        pre { white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+<main>
+    <section class="card">
+        <h1>AI Career Guidance</h1>
+        <div id="provider-status">Checking API mode...</div>
+        <form id="guidance-form">
+            <label for="studentId">Student ID (optional)</label>
+            <input id="studentId" name="studentId" placeholder="demo1">
+
+            <label for="questionnaire">About you</label>
+            <textarea id="questionnaire" name="questionnaire" required placeholder="Describe your interests, skills, strengths, work style, and goals."></textarea>
+
+            <label for="resume">Resume (optional)</label>
+            <textarea id="resume" name="resume" placeholder="Paste your resume or list of experience."></textarea>
+
+            <button id="submit-button" type="submit">Get Career Guidance</button>
+        </form>
+        <div id="status" role="status"></div>
+    </section>
+    <div id="results"></div>
+</main>
+
+<script>
+    const form = document.getElementById("guidance-form");
+    const results = document.getElementById("results");
+    const status = document.getElementById("status");
+    const submitButton = document.getElementById("submit-button");
+    const providerStatus = document.getElementById("provider-status");
+
+    fetch("/api/v1/status")
+        .then(response => response.json())
+        .then(data => {
+            if (data.provider === "gemini") {
+                providerStatus.textContent = "API mode: Gemini connected";
+                providerStatus.classList.add("live");
+            } else {
+                providerStatus.textContent = "API mode: Mock — repeated results are expected";
+            }
+        })
+        .catch(() => {
+            providerStatus.textContent = "API status unavailable";
+        });
+
+    const escapeHtml = value => {
+        const div = document.createElement("div");
+        div.textContent = value == null ? "" : String(value);
+        return div.innerHTML;
+    };
+
+    const listSection = (title, values) => {
+        const items = Array.isArray(values) ? values : [];
+        return `<section class="section"><h2>${escapeHtml(title)}</h2><div class="tags">${items.map(value =>
+            `<span class="tag">${escapeHtml(value)}</span>`).join("")}</div></section>`;
+    };
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        submitButton.disabled = true;
+        status.textContent = "Getting your recommendations...";
+        results.innerHTML = "";
+
+        const body = {
+            studentId: document.getElementById("studentId").value.trim(),
+            questionnaire: document.getElementById("questionnaire").value.trim(),
+            resume: document.getElementById("resume").value.trim()
+        };
+
+        try {
+            const response = await fetch("/api/v1/full-session", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            });
+
+            if (!response.ok) {
+                throw new Error(`Request failed (${response.status})`);
+            }
+
+            const data = await response.json();
+            let html = "";
+
+            if (data.profile) {
+                html += listSection("Skills", data.profile.skills);
+                html += listSection("Interests", data.profile.interests);
+                html += listSection("Constraints", data.profile.constraints);
+                if (data.profile.workStyle) {
+                    html += `<section class="section"><h2>Work Style</h2><p>${escapeHtml(data.profile.workStyle)}</p></section>`;
+                }
+            }
+
+            if (data.chosenCareer) {
+                html += `<section class="section"><h2>Chosen Career</h2><div class="item"><strong>${escapeHtml(data.chosenCareer.name)}</strong>${escapeHtml(data.chosenCareer.shortDescription)}<br><small>${escapeHtml(data.chosenCareer.matchReason)}</small></div></section>`;
+            }
+
+            if (Array.isArray(data.recommendedCareers) && data.recommendedCareers.length) {
+                html += `<section class="section"><h2>Recommended Careers</h2>${data.recommendedCareers.map(career =>
+                    `<div class="item"><strong>${escapeHtml(career.name)}</strong>${escapeHtml(career.shortDescription)}<br><small>${escapeHtml(career.matchReason)}</small></div>`).join("")}</section>`;
+            }
+
+            if (Array.isArray(data.roadmap) && data.roadmap.length) {
+                html += `<section class="section"><h2>Career Roadmap</h2>${data.roadmap.map(step =>
+                    `<div class="item"><strong>${escapeHtml(step.title)}</strong>${escapeHtml(step.timeframe)}<br>${escapeHtml(step.description)}</div>`).join("")}</section>`;
+            }
+
+            if (Array.isArray(data.suggestedCourses) && data.suggestedCourses.length) {
+                html += `<section class="section"><h2>Suggested Courses</h2>${data.suggestedCourses.map(course => {
+                    const link = course.url ? `<br><a href="${escapeHtml(course.url)}" target="_blank" rel="noopener">Open course</a>` : "";
+                    return `<div class="item"><strong>${escapeHtml(course.title)}</strong>${escapeHtml(course.platform)} — ${escapeHtml(course.level)}${link}</div>`;
+                }).join("")}</section>`;
+            }
+
+            results.innerHTML = html || "<section class=\"section\"><h2>No recommendations returned</h2></section>";
+            status.textContent = "Guidance generated successfully.";
+        } catch (error) {
+            status.textContent = `Error: ${error.message}`;
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>
