@@ -99,7 +99,7 @@ public class RealGeminiClient implements GeminiClient {
 
             if (response.statusCode() != 200) {
                 log.warn("Gemini API status {} body: {}", response.statusCode(), response.body());
-                throw new IllegalStateException("Gemini API returned HTTP " + response.statusCode());
+                return "{}";
             }
 
             JsonNode root = mapper.readTree(response.body());
@@ -116,13 +116,14 @@ public class RealGeminiClient implements GeminiClient {
             }
 
             log.error("Unexpected Gemini response structure: {}", response.body());
-            throw new IllegalStateException("Gemini API returned an unexpected response structure");
+            return "{}";
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Gemini API request was interrupted", e);
+            log.warn("Gemini API request was interrupted");
+            return "{}";
         } catch (IOException e) {
             log.error("Failed to send or parse Gemini API response", e);
-            throw new IllegalStateException("Gemini API request failed", e);
+            return "{}";
         }
     }
 }

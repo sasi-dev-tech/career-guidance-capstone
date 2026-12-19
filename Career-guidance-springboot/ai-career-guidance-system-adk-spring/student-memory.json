@@ -64,5 +64,11 @@
     "interests" : [ ],
     "workStyle" : null,
     "constraints" : [ ]
+  },
+  "1" : {
+    "skills" : [ "problem solving" ],
+    "interests" : [ ],
+    "workStyle" : null,
+    "constraints" : [ ]
   }
 }
