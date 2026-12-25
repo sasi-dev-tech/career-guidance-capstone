@@ -37,6 +37,14 @@ public class StudentSkillAnalysisAgent extends LlmAgent {
         String json = geminiClient.generateJson(prompt);
         StudentProfile profile = StudentProfile.fromJson(json);
         if (profile.getSkills().isEmpty()) profile.getSkills().add("problem solving");
+        if (profile.getInterests().isEmpty()) {
+            String lower = (questionnaire + " " + resumeText).toLowerCase();
+            if (lower.contains("game")) profile.getInterests().add("games");
+            if (lower.contains("mobile")) profile.getInterests().add("mobile applications");
+            if (lower.contains("coding") || lower.contains("programming")) profile.getInterests().add("programming");
+            if (profile.getInterests().isEmpty()) profile.getInterests().add("technology");
+        }
+        if (profile.getWorkStyle() == null) profile.setWorkStyle("mixed");
         return profile;
     }
 

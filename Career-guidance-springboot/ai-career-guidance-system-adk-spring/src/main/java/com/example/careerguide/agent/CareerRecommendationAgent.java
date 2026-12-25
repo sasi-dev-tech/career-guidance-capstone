@@ -39,6 +39,16 @@ public class CareerRecommendationAgent extends LlmAgent {
         } catch (Exception e) {
             log.warn("Failed to parse career recommendations, using fallback. Error: {}", e.getMessage());
             List<CareerOption> fallback = new ArrayList<>();
+            String profileText = profile.toString().toLowerCase();
+            if (profileText.contains("game") || profileText.contains("mobile")) {
+                fallback.add(new CareerOption("Mobile Game Developer",
+                        "Builds engaging games for mobile platforms.",
+                        "Matches your interest in mobile games and interest in creating interactive software."));
+                fallback.add(new CareerOption("Game Designer",
+                        "Plans game mechanics, player experiences, and game systems.",
+                        "Fits a strong interest in games combined with creative and problem-solving skills."));
+                return fallback;
+            }
             fallback.add(new CareerOption("Software Engineer",
                     "Designs and builds software applications.",
                     "Good match for students interested in programming, problem solving, and technology."));

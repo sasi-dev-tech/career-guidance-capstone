@@ -21,6 +21,14 @@ public class MockGeminiClient implements GeminiClient {
                    "{\"title\":\"Build a portfolio project\",\"timeframe\":\"2–3 months\"," +
                    "\"description\":\"Create at least one project that can be shown to recruiters or mentors.\"}]";
         } else if (lower.contains("recommend 3 to 5 careers")) {
+            if (lower.contains("game") || lower.contains("mobile")) {
+                return "[" +
+                        "{\"name\":\"Mobile Game Developer\",\"shortDescription\":\"Builds engaging games for mobile platforms.\"," +
+                        "\"matchReason\":\"Matches your interest in mobile games and coding.\"}," +
+                        "{\"name\":\"Game Designer\",\"shortDescription\":\"Plans game mechanics and player experiences.\"," +
+                        "\"matchReason\":\"Fits your interest in games and creative problem solving.\"}" +
+                        "]";
+            }
             return "[" +
                     "{\"name\":\"Software Engineer\",\"shortDescription\":\"Designs and builds software applications.\"," +
                     "\"matchReason\":\"Matches students who enjoy problem solving, coding, and creating digital products.\"}," +
@@ -28,6 +36,14 @@ public class MockGeminiClient implements GeminiClient {
                     "\"matchReason\":\"Good for students who like working with numbers and structured thinking.\"}" +
                     "]";
         } else {
+            if (lower.contains("mobile") || lower.contains("game")) {
+                return "{" +
+                        "\"skills\":[\"problem solving\",\"basic programming\",\"mobile app interest\"]," +
+                        "\"interests\":[\"mobile games\",\"technology\",\"game development\"]," +
+                        "\"workStyle\":\"mixed\"," +
+                        "\"constraints\":[]" +
+                        "}";
+            }
             return "{" +
                     "\"skills\":[\"problem solving\",\"basic programming\",\"communication\"]," +
                     "\"interests\":[\"technology\",\"learning new things\"]," +

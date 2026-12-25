@@ -1,10 +1,18 @@
 package com.example.careerguide.api;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class GuidanceRequest {
 
+    @JsonProperty("studentId")
     private String studentId;
+    @JsonProperty("questionnaire")
     private String questionnaire;
+    @JsonProperty("resume")
     private String resume;
+
+    public GuidanceRequest() {
+    }
 
     public String getStudentId() {
         return studentId;
